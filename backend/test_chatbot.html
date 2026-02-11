@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Chatbot de Gestion des Réunions</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 800px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+            text-align: center;
+            border-bottom: 3px solid #764ba2;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 3px;
+        }
+
+        .message.bot .message-content {
+            background: #e9ecef;
+            color: #333;
+            border-bottom-left-radius: 3px;
+        }
+
+        .intent-tag {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-size: 12px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .help-commands {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-size: 13px;
+            border-left: 4px solid #667eea;
+        }
+
+        .help-commands strong {
+            color: #667eea;
+        }
+
+        .error {
+            background: #ffe9e9;
+            color: #c00;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border-left: 4px solid #c00;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Chatbot Réunions</h1>
+            <p>Tapez "aide" pour voir les commandes disponibles</p>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+            <div class="message bot">
+                <div class="message-content">
+                    Bienvenue! 👋 Je suis votre assistant pour gérer vos réunions et séminaires.
+                    <br><br>
+                    <strong>Tapez "aide" pour voir les commandes disponibles</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="messageInput" 
+                placeholder="Écrivez votre message ici..." 
+                autocomplete="off"
+            >
+            <button onclick="sendMessage()">Envoyer</button>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chatBox');
+        const messageInput = document.getElementById('messageInput');
+        const API_URL = 'http://127.0.0.1:3333/api/chatbot/test';
+
+        // Exemples de commandes
+        const examples = [
+            'aide',
+            'Crée une réunion demain à 14:30',
+            'Montre moi mes réunions',
+            'Annule la réunion de 14:30',
+            'Y a-t-il des conflits demain?'
+        ];
+
+        // Récupère l'intent emoji
+        function getIntentEmoji(intent) {
+            const emojis = {
+                'create': '📅',
+                'cancel': '❌',
+                'update': '✏️',
+                'list': '📋',
+                'conflicts': '⚠️',
+                'help': '❓',
+                'unknown': '🤔'
+            };
+            return emojis[intent] || '💬';
+        }
+
+        // Ajoute un message au chat
+        function addMessage(text, isUser, intent = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = text;
+            
+            if (!isUser && intent) {
+                const intentTag = document.createElement('div');
+                intentTag.className = 'intent-tag';
+                intentTag.textContent = `${getIntentEmoji(intent)} ${intent}`;
+                contentDiv.appendChild(intentTag);
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Envoie un message
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Affiche le message utilisateur
+            addMessage(message, true);
+            messageInput.value = '';
+
+            // Affiche l'indicateur de chargement
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message bot';
+            const loadingContent = document.createElement('div');
+            loadingContent.className = 'loading active';
+            loadingContent.textContent = '🤔 En train de traiter...';
+            loadingDiv.appendChild(loadingContent);
+            chatBox.appendChild(loadingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                chatBox.removeChild(loadingDiv);
+
+                if (!response.ok) {
+                    addMessage('❌ Erreur: ' + response.statusText, false);
+                    return;
+                }
+
+                const data = await response.json();
+                const intent = data.intent;
+                const botMessage = data.message;
+
+                addMessage(botMessage, false, intent);
+
+                // Affiche les entités si disponibles
+                if (data.entities && data.entities.attendees && data.entities.attendees.length > 0) {
+                    addMessage(`📧 Participants: ${data.entities.attendees.join(', ')}`, false);
+                }
+                if (data.entities && data.entities.date) {
+                    addMessage(`📅 Date: ${data.entities.date}`, false);
+                }
+
+            } catch (error) {
+                chatBox.removeChild(loadingDiv);
+                addMessage(`❌ Erreur de connexion: ${error.message}`, false);
+            }
+        }
+
+        // Gère la touche Entrée
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Focus sur l'input
+        messageInput.focus();
+    </script>
+</body>
+</html>

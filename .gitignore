@@ -1,0 +1,60 @@
+# Backend
+backend/.env
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+backend/app/__pycache__/
+backend/app/routes/__pycache__/
+backend/*.pyc
+backend/**/*.pyc
+backend/logs/
+backend/credentials.json
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+backend/dist/
+backend/build/
+backend/*.egg-info
+backend/.venv/
+
+# Frontend
+frontend/node_modules/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/dist/
+frontend/.vite/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.env.local
+.vscode/settings.json
+
+# OS
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# Testing
+coverage/
+.pytest_cache/
+htmlcov/
+
+# Temporary files
+*.tmp
+*.temp
+*~
+.cache/
+tmp/
+
+# Environment
+.env
+.env.*
+!.env.example
+!.env.*.example

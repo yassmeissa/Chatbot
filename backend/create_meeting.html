@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗓️ Création de Réunion - Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+            display: block;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+            display: block;
+        }
+
+        .result pre {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #004085;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗓️ Créer une Réunion</h1>
+        <p class="subtitle">Créez une réunion qui s'ajoutera à votre calendrier Google</p>
+
+        <div class="info-box">
+            ℹ️ <strong>Info:</strong> Pour que les réunions s'affichent dans Google Calendar, configurez d'abord les identifiants OAuth2. Consultez <code>GOOGLE_CALENDAR_SETUP.md</code> pour les instructions.
+        </div>
+
+        <form id="meetingForm">
+            <div class="form-group">
+                <label for="title">📝 Titre de la réunion *</label>
+                <input 
+                    type="text" 
+                    id="title" 
+                    name="title" 
+                    placeholder="Ex: Réunion d'équipe, Séminaire, etc."
+                    required
+                >
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="startDate">📅 Date de début *</label>
+                    <input 
+                        type="datetime-local" 
+                        id="startDate" 
+                        name="startDate" 
+                        required
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="endDate">⏱️ Date de fin *</label>
+                    <input 
+                        type="datetime-local" 
+                        id="endDate" 
+                        name="endDate" 
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="description">📝 Description</label>
+                <textarea 
+                    id="description" 
+                    name="description" 
+                    placeholder="Décrivez le contenu de la réunion..."
+                ></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="attendees">👥 Participants (emails séparés par des virgules)</label>
+                <input 
+                    type="text" 
+                    id="attendees" 
+                    name="attendees" 
+                    placeholder="Ex: jean@gmail.com, marie@gmail.com"
+                >
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn-primary">✅ Créer la réunion</button>
+                <button type="reset" class="btn-secondary">🔄 Effacer</button>
+            </div>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Création en cours...</p>
+        </div>
+
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('meetingForm');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+
+        // Set default dates
+        const now = new Date();
+        const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const endTime = new Date(tomorrow.getTime() + 60 * 60 * 1000);
+
+        document.getElementById('startDate').value = tomorrow.toISOString().slice(0, 16);
+        document.getElementById('endDate').value = endTime.toISOString().slice(0, 16);
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('title').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const description = document.getElementById('description').value;
+            const attendeesStr = document.getElementById('attendees').value;
+
+            // Parse attendees
+            const attendees = attendeesStr
+                .split(',')
+                .map(e => e.trim())
+                .filter(e => e);
+
+            // Validate
+            if (!title || !startDate || !endDate) {
+                showResult('Veuillez remplir tous les champs obligatoires', 'error');
+                return;
+            }
+
+            if (new Date(startDate) >= new Date(endDate)) {
+                showResult('La date de fin doit être après la date de début', 'error');
+                return;
+            }
+
+            loading.style.display = 'block';
+            result.style.display = 'none';
+
+            try {
+                const response = await fetch('http://localhost:3333/api/meeting/test/create', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        title,
+                        start_time: new Date(startDate).toISOString(),
+                        end_time: new Date(endDate).toISOString(),
+                        description,
+                        attendees
+                    })
+                });
+
+                loading.style.display = 'none';
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult(
+                        `✅ Réunion créée avec succès!\n\nTitre: ${title}\nDate: ${new Date(startDate).toLocaleString('fr-FR')}\n\n${data.note || ''}`,
+                        'success'
+                    );
+                    form.reset();
+                    document.getElementById('startDate').value = tomorrow.toISOString().slice(0, 16);
+                    document.getElementById('endDate').value = endTime.toISOString().slice(0, 16);
+                } else {
+                    showResult(`❌ Erreur: ${data.error || 'Erreur inconnue'}`, 'error');
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                showResult(`❌ Erreur de connexion: ${error.message}`, 'error');
+            }
+        });
+
+        function showResult(message, type) {
+            result.className = `result ${type}`;
+            result.textContent = message;
+            result.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Chatbot de Gestion des Réunions</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 600px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 80vh;
+            max-height: 700px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+        
+        .message.bot .message-content {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .message.info {
+            justify-content: center;
+        }
+        
+        .message.info .message-content {
+            background: #e3f2fd;
+            color: #1976d2;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: scale(1.05);
+        }
+        
+        button:active {
+            transform: scale(0.95);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .intent-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-top: 5px;
+            color: #666;
+        }
+        
+        .user .intent-badge {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Chatbot Réunions</h1>
+            <p>Tapez "aide" pour voir les commandes disponibles</p>
+        </div>
+        
+        <div class="chat-messages" id="messages">
+            <div class="message info">
+                <div class="message-content">
+                    Bienvenue! Je suis votre assistant pour gérer vos réunions et séminaires.
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <input 
+                type="text" 
+                id="messageInput" 
+                placeholder="Écrivez votre message..."
+                autocomplete="off"
+            >
+            <button onclick="sendMessage()">Envoyer</button>
+        </div>
+    </div>
+    
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        
+        // Test data - simulating bot responses
+        const intents = {
+            'aide': 'help',
+            'créer': 'create',
+            'annul': 'cancel',
+            'modif': 'update',
+            'montre': 'list',
+            'conflit': 'conflicts'
+        };
+        
+        const responses = {
+            'help': "Voici l'aide - je suis un chatbot de gestion des réunions. Voici ce que je peux faire:\n- Créer une réunion: \"Crée une réunion demain à 14:30\"\n- Annuler une réunion: \"Annule la réunion de 14:30\"\n- Modifier une réunion: \"Modifie la réunion de 14:30 à 15:00\"\n- Lister les réunions: \"Montre moi mes réunions\"\n- Vérifier les conflits: \"Y a-t-il des conflits demain?\"",
+            'create': "Je vais créer une réunion avec les détails suivants.",
+            'cancel': "La réunion a été annulée avec succès.",
+            'update': "La réunion a été mise à jour.",
+            'list': "Voici vos réunions à venir.",
+            'conflicts': "Voici les conflits détectés.",
+            'unknown': "Je n'ai pas compris votre demande. Tapez 'aide' pour voir les commandes disponibles."
+        };
+        
+        function detectIntent(message) {
+            const lower = message.toLowerCase();
+            for (let key in intents) {
+                if (lower.includes(key)) {
+                    return intents[key];
+                }
+            }
+            return 'unknown';
+        }
+        
+        function addMessage(text, isUser, intent = null) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message' + (isUser ? ' user' : '');
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.innerHTML = text;
+            
+            if (!isUser && intent) {
+                const badge = document.createElement('div');
+                badge.className = 'intent-badge';
+                badge.textContent = `📋 ${intent}`;
+                content.appendChild(badge);
+            }
+            
+            msgDiv.appendChild(content);
+            messagesDiv.appendChild(msgDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            
+            // Add user message
+            addMessage(message, true);
+            messageInput.value = '';
+            
+            // Simulate bot processing
+            addMessage('<span class="loading"></span> En train de traiter...', false);
+            
+            setTimeout(() => {
+                // Remove loading message
+                const lastMsg = messagesDiv.lastChild;
+                messagesDiv.removeChild(lastMsg);
+                
+                // Detect intent and generate response
+                const intent = detectIntent(message);
+                const response = responses[intent] || responses['unknown'];
+                
+                addMessage(response, false, intent);
+            }, 800);
+        }
+        
+        // Allow sending with Enter key
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        
+        // Focus on input
+        messageInput.focus();
+        
+        // Show initial help message
+        setTimeout(() => {
+            addMessage(responses['help'], false, 'help');
+        }, 500);
+    </script>
+</body>
+</html>

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Chatbot Gestion des Réunions</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            height: 80vh;
+            max-height: 700px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        .user .message-content {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bot .message-content {
+            background: #e9ecef;
+            color: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .intent-badge {
+            display: inline-block;
+            background: #f0f0f0;
+            color: #667eea;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        .input-area {
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            background: white;
+        }
+
+        .input-group {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: loading 1.4s infinite;
+        }
+
+        .loading:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes loading {
+            0%, 80%, 100% {
+                opacity: 0.3;
+            }
+            40% {
+                opacity: 1;
+            }
+        }
+
+        .status {
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            margin-top: 30px;
+        }
+
+        .empty-state p {
+            margin-bottom: 10px;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .quick-btn {
+            padding: 8px 12px;
+            background: #f0f0f0;
+            color: #667eea;
+            border: 1px solid #667eea;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .scroll-hint {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Chatbot Réunions</h1>
+            <p>Tapez "aide" pour voir les commandes disponibles</p>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="status connected" id="status">
+                ✅ Connecté au serveur
+            </div>
+            <div class="message bot">
+                <div class="message-content">
+                    Bienvenue! Je suis votre assistant pour gérer vos réunions et séminaires. 👋
+                    <div class="quick-buttons">
+                        <button class="quick-btn" onclick="sendMessage('aide')">Aide</button>
+                        <button class="quick-btn" onclick="sendMessage('crée une réunion demain à 14:30')">Créer réunion</button>
+                        <button class="quick-btn" onclick="sendMessage('montre moi mes réunions')">Mes réunions</button>
+                    </div>
+                </div>
+                <div class="message-time">Maintenant</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="messageInput" 
+                    placeholder="Écrivez votre message..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button onclick="sendMessage()">Envoyer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const statusDiv = document.getElementById('status');
+
+        // Vérifier la connexion au serveur
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_URL}/api/auth/status`);
+                if (response.ok) {
+                    statusDiv.textContent = '✅ Connecté au serveur';
+                    statusDiv.className = 'status connected';
+                    return true;
+                } else {
+                    throw new Error('Serveur non disponible');
+                }
+            } catch (error) {
+                statusDiv.textContent = '❌ Serveur non disponible - Vérifiez que le backend est lancé';
+                statusDiv.className = 'status error';
+                return false;
+            }
+        }
+
+        async function sendMessage(message = null) {
+            const text = message || messageInput.value.trim();
+
+            if (!text) return;
+
+            // Vérifier la connexion
+            const connected = await checkConnection();
+            if (!connected) {
+                addMessage('bot', '❌ Erreur de connexion. Assurez-vous que le serveur Flask est lancé sur http://localhost:5000', 'error');
+                return;
+            }
+
+            // Ajouter le message utilisateur
+            addMessage('user', text);
+            messageInput.value = '';
+
+            // Afficher l'indicateur de chargement
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message bot';
+            loadingDiv.innerHTML = '<div class="message-content"><div class="loading"></div><div class="loading"></div><div class="loading"></div></div>';
+            chatContainer.appendChild(loadingDiv);
+            scrollToBottom();
+
+            try {
+                // Envoyer le message au chatbot
+                const response = await fetch(`${API_URL}/api/chatbot/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer test_token'
+                    },
+                    body: JSON.stringify({ message: text })
+                });
+
+                // Supprimer l'indicateur de chargement
+                loadingDiv.remove();
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        addMessage('bot', '🔐 Authentification requise. Connectez-vous d\'abord.', 'error');
+                    } else if (response.status === 400) {
+                        const error = await response.json();
+                        addMessage('bot', `❌ Erreur: ${error.error}`, 'error');
+                    } else {
+                        addMessage('bot', `❌ Erreur serveur (${response.status})`, 'error');
+                    }
+                    return;
+                }
+
+                const data = await response.json();
+                const botMessage = data.response || data.message || 'Pas de réponse';
+                const intent = data.intent || 'unknown';
+
+                addMessage('bot', botMessage, intent);
+
+            } catch (error) {
+                loadingDiv.remove();
+                addMessage('bot', `❌ Erreur: ${error.message}. Vérifiez que le serveur est lancé.`, 'error');
+            }
+
+            scrollToBottom();
+        }
+
+        function addMessage(sender, text, intent = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+
+            if (intent && sender === 'bot') {
+                const intentBadge = document.createElement('div');
+                intentBadge.className = 'intent-badge';
+                intentBadge.textContent = `📋 ${intent}`;
+                contentDiv.appendChild(intentBadge);
+            }
+
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            const now = new Date();
+            timeDiv.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timeDiv);
+
+            chatContainer.appendChild(messageDiv);
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Vérifier la connexion au chargement
+        window.addEventListener('load', checkConnection);
+
+        // Auto-scroll sur les nouveaux messages
+        const observer = new MutationObserver(scrollToBottom);
+        observer.observe(chatContainer, { childList: true });
+    </script>
+</body>
+</html>
