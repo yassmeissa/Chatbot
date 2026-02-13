@@ -1,5 +1,6 @@
 import re
 import string
+import unicodedata
 from datetime import datetime, timedelta
 import pytz
 from app.logger import setup_logger
@@ -31,6 +32,16 @@ try:
 except ImportError:
     NLTK_AVAILABLE = False
     logger.warning("NLTK not available, using regex-based NLP")
+
+
+def normalize_accents(text):
+    """Remove accents from French text for better matching"""
+    if not isinstance(text, str):
+        return text
+    # Decompose accented characters
+    nfd = unicodedata.normalize('NFD', text)
+    # Remove accent marks
+    return ''.join(c for c in nfd if unicodedata.category(c) != 'Mn')
 
 
 class MeetingChatbot:
@@ -126,6 +137,9 @@ class MeetingChatbot:
     def extract_intent(self, message):
         """Extract intent from user message with confidence scoring"""
         message_lower = message.lower()
+        # Normalize accents for better pattern matching
+        message_normalized = normalize_accents(message_lower)
+        
         intent_scores = {}
         
         # Get cleaned tokens for advanced matching
@@ -135,15 +149,27 @@ class MeetingChatbot:
             score = 0.0
             base_weight = intent_config['weight']
             
-            # Check primary patterns
+            # Check primary patterns (both original and normalized)
             for pattern in intent_config['patterns']:
+                # Try with original message
                 if re.search(pattern, message_lower):
                     score += base_weight * 0.6
+                # Try with normalized message (no accents)
+                else:
+                    normalized_pattern = normalize_accents(pattern)
+                    if re.search(normalized_pattern, message_normalized):
+                        score += base_weight * 0.6
             
-            # Check object patterns
+            # Check object patterns (both original and normalized)
             for obj_pattern in intent_config['object_patterns']:
+                # Try with original message
                 if re.search(obj_pattern, message_lower):
                     score += base_weight * 0.4
+                # Try with normalized message (no accents)
+                else:
+                    normalized_pattern = normalize_accents(obj_pattern)
+                    if re.search(normalized_pattern, message_normalized):
+                        score += base_weight * 0.4
             
             # Check for synonyms (bonus points)
             if cleaned_tokens:
@@ -163,8 +189,6 @@ class MeetingChatbot:
                 return best_intent
         
         logger.info("No intent detected with sufficient confidence")
-        return 'unknown'
-        
         return 'unknown'
     
     def extract_entities(self, message):

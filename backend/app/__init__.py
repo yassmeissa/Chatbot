@@ -2,13 +2,16 @@ from flask import Flask
 from flask_cors import CORS
 from app.config import Config
 from app.logger import setup_logger
+import os
 
 logger = setup_logger(__name__)
 
 
 def create_app(config_class=Config):
     """Application factory pattern"""
-    app = Flask(__name__)
+    # Specify static folder for HTML files
+    static_folder = os.path.join(os.path.dirname(os.path.dirname(__file__)))
+    app = Flask(__name__, static_folder=static_folder, static_url_path='')
     app.config.from_object(config_class)
     
     # Enable CORS - allow all origins in development
@@ -18,11 +21,12 @@ def create_app(config_class=Config):
         CORS(app, resources={r"/api/*": {"origins": app.config['CORS_ORIGINS']}})
     
     # Register blueprints
-    from app.routes import auth_bp, meeting_bp, chatbot_bp
+    from app.routes import auth_bp, meeting_bp, chatbot_bp, oauth_bp
     
     app.register_blueprint(auth_bp)
     app.register_blueprint(meeting_bp)
     app.register_blueprint(chatbot_bp)
+    app.register_blueprint(oauth_bp)
     
     # Error handlers
     @app.errorhandler(400)

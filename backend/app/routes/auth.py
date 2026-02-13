@@ -6,7 +6,7 @@ from app.logger import setup_logger
 logger = setup_logger(__name__)
 
 
-@auth_bp.route('/login', methods=['GET'])
+@auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Initiate OAuth2 login flow"""
     try:
@@ -17,7 +17,9 @@ def login():
         session['oauth_state'] = state
         
         logger.info("Login initiated")
-        return jsonify({'auth_url': auth_url}), 200
+        
+        # Always redirect to Google (browser will handle it)
+        return redirect(auth_url)
     
     except Exception as e:
         logger.error(f"Login error: {str(e)}")
@@ -54,7 +56,8 @@ def callback():
         session['user_authenticated'] = True
         
         logger.info("User authenticated successfully")
-        return redirect(f"{request.environ.get('HTTP_ORIGIN', 'http://localhost:3000')}/dashboard")
+        # Redirect to chatbot interface instead of auth test page
+        return redirect('http://localhost:3333/chatbot_calendar.html?authenticated=true')
     
     except Exception as e:
         logger.error(f"Callback error: {str(e)}")

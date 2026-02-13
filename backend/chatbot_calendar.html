@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Chatbot Calendrier Google</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            height: 600px;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #f5f5f5;
+            padding: 20px;
+            border-right: 1px solid #ddd;
+            overflow-y: auto;
+        }
+
+        .sidebar h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .sidebar-section {
+            margin-bottom: 20px;
+        }
+
+        .sidebar-section label {
+            display: block;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .sidebar-section input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .calendar-key-info {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #1976d2;
+            margin-top: 15px;
+            border-left: 4px solid #1976d2;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            background: #fafafa;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.bot .message-content strong {
+            color: #667eea;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-container input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-container input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-container button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .input-container button:hover {
+            transform: translateY(-2px);
+        }
+
+        .input-container button:active {
+            transform: translateY(0);
+        }
+
+        .examples {
+            font-size: 12px;
+            color: #999;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .examples strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .example-item {
+            padding: 5px;
+            cursor: pointer;
+            padding-left: 10px;
+            transition: background 0.2s;
+            border-radius: 4px;
+        }
+
+        .example-item:hover {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-bar {
+            background: #e8f5e9;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #388e3c;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-bar.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h3>📊 NLP Analysis</h3>
+            
+            <div id="nlpResult" style="background: #f0f7ff; padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.6; color: #333;">
+                <p style="color: #999; font-size: 11px;">Les résultats NLP apparaîtront ici...</p>
+            </div>
+
+            <div class="calendar-key-info" style="margin-top: 20px;">
+                <strong>💡 Conseil:</strong> Vous pouvez donner des instructions comme:
+                <ul style="margin-top: 8px; margin-left: 15px;">
+                    <li>Crée une réunion demain à 14:30</li>
+                    <li>Ajoute une présentation lundi à 10h</li>
+                    <li>Annule la réunion d'aujourd'hui</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main Chat -->
+        <div class="main-content">
+            <div class="header">
+                <h1>🤖 Chatbot Calendrier</h1>
+                <p>Gérez votre Google Calendar avec des commandes naturelles</p>
+            </div>
+
+            <div id="statusBar" class="status-bar" style="display: none;">
+                <span id="statusText">Prêt</span>
+            </div>
+
+            <div class="chat-container" id="chatContainer">
+                <div class="message bot">
+                    <div class="message-content">
+                        Bonjour! 👋 Je suis votre chatbot de gestion de calendrier. Dites-moi ce que vous voulez faire avec votre Google Calendar et je m'en charge!
+                    </div>
+                </div>
+            </div>
+
+            <div class="examples">
+                <strong>Exemples de commandes:</strong>
+                <div class="example-item" onclick="sendMessage('Crée une réunion demain à 14:30')">
+                    → Crée une réunion demain à 14:30
+                </div>
+                <div class="example-item" onclick="sendMessage('Montre-moi mes réunions de demain')">
+                    → Montre-moi mes réunions de demain
+                </div>
+                <div class="example-item" onclick="sendMessage('Ajoute un événement mercredi à 10h30')">
+                    → Ajoute un événement mercredi à 10h30
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input type="text" id="messageInput" placeholder="Dites-moi ce que vous voulez faire..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()">Envoyer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const messageInput = document.getElementById('messageInput');
+        const statusBar = document.getElementById('statusBar');
+        const statusText = document.getElementById('statusText');
+        const nlpResult = document.getElementById('nlpResult');
+        const API_BASE = 'http://localhost:3333/api';
+
+        function addMessage(text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.innerHTML = text;
+            
+            messageDiv.appendChild(content);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function showStatus(text, isError = false) {
+            statusBar.style.display = 'flex';
+            statusBar.className = `status-bar ${isError ? 'error' : ''}`;
+            statusText.textContent = text;
+        }
+
+        function displayNLPResult(data) {
+            let html = '';
+            
+            // Intent with confidence
+            html += `<div style="margin-bottom: 8px;"><strong>🎯 Intent:</strong> <span style="color: #667eea; font-weight: bold;">${data.intent}</span>`;
+            if (data.confidence !== undefined) {
+                const confPercent = Math.round(data.confidence * 100);
+                const color = data.confidence > 0.8 ? '#4caf50' : data.confidence > 0.5 ? '#ff9800' : '#f44336';
+                html += ` <span style="color: ${color}; font-size: 11px;">([${confPercent}%])</span>`;
+            }
+            html += `</div>`;
+            
+            // Entities
+            if (data.entities) {
+                if (data.entities.date) {
+                    html += `<div style="margin: 5px 0;"><strong>📅 Date:</strong> ${data.entities.date}</div>`;
+                }
+                if (data.entities.start_time) {
+                    html += `<div style="margin: 5px 0;"><strong>🕐 Heure:</strong> ${data.entities.start_time}`;
+                    if (data.entities.end_time) {
+                        html += ` - ${data.entities.end_time}`;
+                    }
+                    html += `</div>`;
+                }
+                if (data.entities.title) {
+                    html += `<div style="margin: 5px 0;"><strong>📋 Titre:</strong> ${data.entities.title}</div>`;
+                }
+                if (data.entities.email) {
+                    html += `<div style="margin: 5px 0;"><strong>📧 Email:</strong> ${data.entities.email}</div>`;
+                }
+            }
+            
+            // Message
+            if (data.message) {
+                html += `<div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #e0e0e0; font-size: 11px; color: #666;"><em>${data.message}</em></div>`;
+            }
+            
+            nlpResult.innerHTML = html;
+        }
+
+        async function sendMessage(customMessage = null) {
+            const message = customMessage || messageInput.value.trim();
+            
+            if (!message) return;
+
+            // Add user message
+            addMessage(message, true);
+            messageInput.value = '';
+
+            try {
+                showStatus('🔄 Analyse NLP en cours...', false);
+
+                // Send to chatbot API
+                const response = await fetch(`${API_BASE}/chatbot/test`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Erreur serveur');
+                }
+
+                // Display NLP result in sidebar
+                displayNLPResult(data);
+
+                // Format bot response
+                let responseText = `✅ Analysé avec succès<br><br>`;
+                responseText += `<strong>Action:</strong> ${data.intent}<br>`;
+                
+                if (data.entities && data.entities.date) {
+                    responseText += `<strong>📅 Pour:</strong> ${data.entities.date}<br>`;
+                }
+                
+                if (data.entities && data.entities.start_time) {
+                    responseText += `<strong>🕐 Heure:</strong> ${data.entities.start_time}`;
+                    if (data.entities.end_time) {
+                        responseText += ` - ${data.entities.end_time}`;
+                    }
+                    responseText += `<br>`;
+                }
+
+                if (data.entities && data.entities.title) {
+                    responseText += `<strong>📋 Titre:</strong> ${data.entities.title}<br>`;
+                }
+
+                responseText += `<br><em style="color: #999;">${data.message}</em>`;
+
+                addMessage(responseText, false);
+                showStatus('✅ Message traité', false);
+
+            } catch (error) {
+                console.error('Error:', error);
+                nlpResult.innerHTML = `<div style="color: #f44336;"><strong>❌ Erreur:</strong> ${error.message}</div>`;
+                addMessage(`❌ Erreur: ${error.message}`, false);
+                showStatus(`Erreur: ${error.message}`, true);
+            }
+        }
+
+        // Focus on input on load
+        window.addEventListener('load', () => {
+            messageInput.focus();
+        });
+    </script>
+</body>
+</html>
