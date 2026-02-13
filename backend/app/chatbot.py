@@ -1,104 +1,296 @@
 import re
+import string
 from datetime import datetime, timedelta
 import pytz
 from app.logger import setup_logger
 
 logger = setup_logger(__name__)
 
+# Try to import NLTK for better NLP
+try:
+    import nltk
+    from nltk.tokenize import word_tokenize
+    from nltk.corpus import stopwords
+    from nltk.stem.snowball import FrenchStemmer
+    
+    # Download required NLTK data
+    try:
+        nltk.data.find('tokenizers/punkt')
+    except LookupError:
+        nltk.download('punkt', quiet=True)
+    
+    try:
+        nltk.data.find('corpora/stopwords')
+    except LookupError:
+        nltk.download('stopwords', quiet=True)
+    
+    NLTK_AVAILABLE = True
+    stemmer = FrenchStemmer()
+    fr_stopwords = set(stopwords.words('french'))
+    logger.info("NLTK NLP module loaded successfully")
+except ImportError:
+    NLTK_AVAILABLE = False
+    logger.warning("NLTK not available, using regex-based NLP")
+
 
 class MeetingChatbot:
-    """Chatbot for managing meetings and seminars"""
+    """Advanced Chatbot for managing meetings and seminars with NLP"""
     
-    # Intent patterns - ordered by specificity (more specific patterns first)
+    # Intent patterns with weights and synonyms - nested structure for advanced NLP
     INTENTS = {
-        'cancel': r'(annul|cancel|delete|supprimer|remove)',
-        'update': r'(modif|update|change|modifier|reschedule)',
-        'list': r'(list|afficher|show|voir|quels sont|what are|mes|my)',
-        'conflicts': r'(conflit|conflict|disponib|available|libre|busy|occupé)',
-        'create': r'(crée|créer|nouveau|organiser|plan|schedule|create|add|ajouter)',
-        'help': r'^\s*(aide|help|fonctionnement|doc|documentation|quoi faire|what can|comment utiliser)\s*[?!]?$',
+        'create': {
+            'patterns': [
+                r'(crée|créer|nouveau|organiser|plan|schedule|create|add|ajouter|proposer|setup|conf)',
+            ],
+            'object_patterns': [
+                r'(réunion|meeting|séminaire|seminar|événement|event|atelier|workshop)',
+            ],
+            'weight': 1.0,
+            'synonyms': ['créer', 'organiser', 'programmer', 'planifier']
+        },
+        'cancel': {
+            'patterns': [
+                r'(annul|cancel|delete|supprimer|remove|déprogrammer|retirer)',
+            ],
+            'object_patterns': [
+                r'(réunion|meeting|séminaire|seminar|événement|event)',
+            ],
+            'weight': 1.0,
+            'synonyms': ['annuler', 'supprimer', 'effacer', 'retirer']
+        },
+        'update': {
+            'patterns': [
+                r'(modif|update|change|modifier|reschedule|changer|reporter)',
+            ],
+            'object_patterns': [
+                r'(réunion|meeting|séminaire|seminar|événement|event)',
+            ],
+            'weight': 0.9,
+            'synonyms': ['modifier', 'changer', 'reporter', 'reprogrammer']
+        },
+        'list': {
+            'patterns': [
+                r'(list|afficher|show|voir|quels sont|what are|mes|my|dis-moi|donne-moi)',
+            ],
+            'object_patterns': [
+                r'(réunion|meeting|séminaire|seminar|événement|event|agenda|calendrier|agenda)',
+            ],
+            'weight': 0.95,
+            'synonyms': ['lister', 'afficher', 'montrer', 'énumérer']
+        },
+        'conflicts': {
+            'patterns': [
+                r'(conflit|conflict|disponib|available|libre|busy|occupé|chevauch)',
+            ],
+            'object_patterns': [
+                r'(conflit|conflict|collision|problème|souci|chevauchement)',
+            ],
+            'weight': 0.9,
+            'synonyms': ['conflit', 'collision', 'chevauchement', 'conflit horaire']
+        },
+        'help': {
+            'patterns': [
+                r'^\s*(aide|help|fonctionnement|doc|documentation|quoi faire|what can|comment utiliser)',
+            ],
+            'object_patterns': [],
+            'weight': 1.0,
+            'synonyms': ['aide', 'assistance', 'tutorial']
+        },
     }
     
     def __init__(self):
         self.entities = {}
+        self.confidence_threshold = 0.3
     
-    def extract_intent(self, message):
-        """Extract intent from user message"""
+    def tokenize_and_clean(self, message):
+        """Tokenize and clean message using NLTK if available, else regex"""
         message_lower = message.lower()
         
-        for intent, pattern in self.INTENTS.items():
-            if re.search(pattern, message_lower):
-                logger.info(f"Intent detected: {intent}")
-                return intent
+        if NLTK_AVAILABLE:
+            try:
+                tokens = word_tokenize(message_lower)
+                # Remove stopwords and punctuation, apply stemming
+                cleaned_tokens = [
+                    stemmer.stem(token) 
+                    for token in tokens 
+                    if token not in fr_stopwords and token not in string.punctuation
+                ]
+                return cleaned_tokens
+            except Exception as e:
+                logger.warning(f"NLTK tokenization failed, falling back to regex: {e}")
+        
+        # Fallback to regex-based tokenization
+        tokens = re.findall(r'\b\w+\b', message_lower)
+        return [token for token in tokens if len(token) > 2]
+    
+    def extract_intent(self, message):
+        """Extract intent from user message with confidence scoring"""
+        message_lower = message.lower()
+        intent_scores = {}
+        
+        # Get cleaned tokens for advanced matching
+        cleaned_tokens = self.tokenize_and_clean(message) if NLTK_AVAILABLE else []
+        
+        for intent, intent_config in self.INTENTS.items():
+            score = 0.0
+            base_weight = intent_config['weight']
+            
+            # Check primary patterns
+            for pattern in intent_config['patterns']:
+                if re.search(pattern, message_lower):
+                    score += base_weight * 0.6
+            
+            # Check object patterns
+            for obj_pattern in intent_config['object_patterns']:
+                if re.search(obj_pattern, message_lower):
+                    score += base_weight * 0.4
+            
+            # Check for synonyms (bonus points)
+            if cleaned_tokens:
+                for synonym in intent_config['synonyms']:
+                    if synonym in cleaned_tokens:
+                        score += 0.1
+            
+            intent_scores[intent] = score
+        
+        # Get best intent with confidence
+        if intent_scores:
+            best_intent = max(intent_scores, key=intent_scores.get)
+            confidence = intent_scores[best_intent]
+            
+            if confidence >= self.confidence_threshold:
+                logger.info(f"Intent detected: {best_intent} (confidence: {confidence:.2f})")
+                return best_intent
+        
+        logger.info("No intent detected with sufficient confidence")
+        return 'unknown'
         
         return 'unknown'
     
     def extract_entities(self, message):
-        """Extract entities from user message"""
+        """Extract entities from user message with advanced NLP"""
         entities = {
             'title': None,
             'date': None,
             'start_time': None,
             'end_time': None,
             'attendees': [],
-            'description': None
+            'description': None,
+            'confidence_scores': {}
         }
         
         # Extract email addresses (attendees)
-        email_pattern = r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
+        email_pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
         entities['attendees'] = re.findall(email_pattern, message)
         
-        # Extract dates (simple patterns like "demain", "tomorrow", "23/01/2025", "2025-01-23")
-        date_pattern = r'(\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{4}[/-]\d{1,2}[/-]\d{1,2}|demain|tomorrow|aujourd\'hui|today|lundi|monday|mardi|tuesday|mercredi|wednesday|jeudi|thursday|vendredi|friday|samedi|saturday|dimanche|sunday)'
-        dates = re.findall(date_pattern, message, re.IGNORECASE)
-        if dates:
-            entities['date'] = dates[0]
+        # Enhanced date extraction with multiple patterns
+        date_patterns = [
+            (r'\bdemain\b', 'tomorrow'),
+            (r"\baujour[d'h]?ui\b", 'today'),
+            (r'\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b', 'day_name'),
+            (r'(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?', 'numeric'),
+            (r'dans\s+(\d+)\s+(jour|jours|day|days)', 'relative'),
+        ]
         
-        # Extract times (simple patterns like "14:30", "2:30 PM", "14h30")
-        time_pattern = r'(\d{1,2}[h:]\d{2}(?:\s?(?:AM|PM|am|pm))?)'
-        times = re.findall(time_pattern, message)
-        if len(times) >= 1:
-            entities['start_time'] = times[0]
-        if len(times) >= 2:
-            entities['end_time'] = times[1]
+        for pattern, pattern_type in date_patterns:
+            match = re.search(pattern, message, re.IGNORECASE)
+            if match:
+                entities['date'] = match.group(0)
+                entities['confidence_scores']['date'] = 0.95
+                break
+        
+        # Enhanced time extraction with multiple formats
+        time_patterns = [
+            (r'(\d{1,2}):(\d{2})\s*(?:h|:)?(?:\s*(?:AM|PM|am|pm))?', 'hm_format'),  # 14:30 or 14h30
+            (r'(\d{1,2})\s*h(?:eure)?s?(?:\s*et\s*(\d{2})\s*min)?', 'h_format'),  # 14h ou 14h30min
+            (r'(\d{1,2})\s*h\s*(\d{2})', 'h_space_format'),  # 14 h 30
+            (r'midi|13\s*h', 'noon'),
+            (r'minuit|00\s*h', 'midnight'),
+        ]
+        
+        times_found = []
+        for pattern, pattern_type in time_patterns:
+            matches = re.finditer(pattern, message, re.IGNORECASE)
+            for match in matches:
+                times_found.append(match.group(0))
+        
+        if len(times_found) >= 1:
+            entities['start_time'] = times_found[0]
+            entities['confidence_scores']['start_time'] = 0.90
+        if len(times_found) >= 2:
+            entities['end_time'] = times_found[1]
+            entities['confidence_scores']['end_time'] = 0.90
+        
+        # Extract title/subject from message (words between verb and date/time)
+        title_keywords = r'(?:crée|create|réunion|meeting|séminaire|seminar|event|événement|appel|call|discussion|atelier|workshop)\s+([^,]*?)(?:demain|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d|$)'
+        title_match = re.search(title_keywords, message, re.IGNORECASE)
+        if title_match:
+            title = title_match.group(1).strip()
+            if len(title) > 3:  # Only if meaningful
+                entities['title'] = title
+                entities['confidence_scores']['title'] = 0.8
         
         logger.info(f"Entities extracted: {entities}")
         return entities
     
     def parse_datetime(self, date_str, time_str=None, tz=None):
-        """Parse date and time strings to datetime object"""
+        """Parse date and time strings to datetime object with advanced handling"""
         if tz is None:
             tz = pytz.UTC
         
         try:
             # Handle relative dates
             today = datetime.now(tz).date()
+            date_str_lower = date_str.lower() if date_str else ''
             
-            if date_str.lower() in ['demain', 'tomorrow']:
+            if date_str_lower in ['demain', 'tomorrow']:
                 date_obj = today + timedelta(days=1)
-            elif date_str.lower() in ['aujourd\'hui', 'today']:
+            elif date_str_lower in ['aujourd\'hui', 'today', 'aujourd hui']:
                 date_obj = today
+            elif date_str_lower in ['dans 1 jour', 'in 1 day']:
+                date_obj = today + timedelta(days=1)
             else:
-                # Try to parse as date
-                for fmt in ['%d/%m/%Y', '%d-%m-%Y', '%Y-%m-%d', '%Y/%m/%d']:
+                # Try to parse as date with multiple formats
+                date_formats = [
+                    '%d/%m/%Y', '%d-%m-%Y', '%Y-%m-%d', '%Y/%m/%d',
+                    '%d/%m/%y', '%d-%m-%y',
+                    '%d.%m.%Y', '%d.%m.%y',
+                ]
+                
+                date_obj = None
+                for fmt in date_formats:
                     try:
                         date_obj = datetime.strptime(date_str, fmt).date()
                         break
                     except ValueError:
                         continue
-                else:
+                
+                if date_obj is None:
+                    logger.warning(f"Could not parse date: {date_str}")
                     return None
             
-            # Combine with time
+            # Combine with time if provided
             if time_str:
-                for fmt in ['%H:%M', '%H:%M %p', '%H:%M%p', '%I:%M %p']:
+                time_str_clean = time_str.replace('h', ':').replace('midi', '13:00').replace('minuit', '00:00')
+                
+                time_formats = [
+                    '%H:%M', '%H:%M %p', '%H:%M%p', '%I:%M %p',
+                    '%H:%M:%S', '%H:%M:%S %p'
+                ]
+                
+                time_obj = None
+                for fmt in time_formats:
                     try:
-                        time_obj = datetime.strptime(time_str.replace('h', ':'), fmt).time()
-                        dt = datetime.combine(date_obj, time_obj)
-                        return tz.localize(dt)
+                        time_obj = datetime.strptime(time_str_clean, fmt).time()
+                        break
                     except ValueError:
                         continue
+                
+                if time_obj:
+                    dt = datetime.combine(date_obj, time_obj)
+                    return tz.localize(dt)
             
+            # Return date at midnight
             return tz.localize(datetime.combine(date_obj, datetime.min.time()))
         
         except Exception as e:
